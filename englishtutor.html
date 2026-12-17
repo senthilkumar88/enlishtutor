@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Padi English Tutor</title>
+<meta name="claude:search" content="A working prototype of an English tutor app for Tamil speakers, with every instruction in Tamil. Learners climb six steps: letter sounds, blending, vocabulary, grammar, building sentences and short spoken conversations. Each step has tap-to-hear audio and quick checks. The design looks like a school ruled notebook, with blue ink and red-pen ticks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;600;700&family=Lexend:wght@400;600;700&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and kind, for adults new to English
+   IDEA the four-line English copybook every Tamil Nadu school child knows: blue ink, red margin, teacher's red tick
+   PICTURE a staircase of six steps (படி = step and to study), each one a lesson
+   COLOUR white page, Reynolds-pen blue ink, red margin and red-pen marks, faint blue ruling
+   TYPE Hind Madurai for Tamil and UI, Lexend for English words, Kalam for the teacher's red-pen notes
+   LAYOUT one centred column like a notebook page; phone first, same order on laptop */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11151d);--page:light-dark(#ffffff,#161b25);--ink:light-dark(#18233d,#e4e9f3);--mut:light-dark(#56627c,#9da8bd);--blue:light-dark(#1d43b0,#8aa6ff);--blue2:light-dark(#e9eefb,#1e2740);--red:light-dark(#cf3a2e,#ff8a7d);--red2:light-dark(#fcebea,#3a1f20);--rule:light-dark(#cddcf2,#2a3550);--edge:light-dark(#d9e0ec,#2b3447);--ochre:light-dark(#8a6a12,#e2c46a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Hind Madurai",system-ui,sans-serif;overflow-x:clip}
+.en{font-family:Lexend,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.page{max-width:680px;margin:0 auto;min-height:100vh;background:var(--page);padding:0 16px 48px}
+@media(min-width:720px){.page{border-left:2px solid var(--red);border-right:1px solid var(--edge);padding:0 36px 64px}}
+.top{display:flex;align-items:center;gap:12px;padding:16px 0 14px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--page);z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;line-height:1}
+.brand small{display:block;font:400 13px/1.2 Lexend,sans-serif;color:var(--mut);margin-top:3px}
+.meter{margin-left:auto;text-align:right;font-size:13px;color:var(--mut);white-space:nowrap}
+.meter i{display:block;width:110px;height:6px;border-radius:3px;background:var(--blue2);margin-top:4px;overflow:hidden}
+.meter i b{display:block;height:100%;background:var(--blue);transition:width .4s}
+</style>
+<div class="page">
+<header class="top">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 28h8v-7h7v-7h7V6h4" fill="none" stroke="var(--blue)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="26" cy="4" r="2.6" fill="var(--red)"/></svg>
+    <div>படி<small>English, step by step</small></div>
+  </div>
+  <div class="meter"><span id="pct">0%</span> முடிந்தது<i><b id="bar" style="width:0"></b></i></div>
+</header>
+
+<style>
+.hello{padding:26px 0 8px}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance;font-weight:700}
+.lede{margin:0;color:var(--mut);max-width:34em}
+.stairs{display:flex;flex-direction:column;gap:8px;margin:24px 0 18px}
+.step{display:flex;align-items:center;gap:14px;text-align:left;border:1.5px solid var(--edge);border-top:5px solid var(--ink);background:var(--page);border-radius:4px 4px 10px 10px;padding:12px 14px;min-height:64px;transition:transform .15s}
+.step:hover{transform:translateY(-2px)}
+.step .n{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 17px Lexend,sans-serif;border:2px solid var(--ink)}
+.step .t{font-weight:700;font-size:18px;line-height:1.2}
+.step .t span{display:block;font:400 13px Lexend,sans-serif;color:var(--mut)}
+.step .s{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap;text-align:right}
+.step.done{background:var(--blue);border-color:var(--blue);border-top-color:var(--ink);color:#fff}
+.step.done .n{border-color:#fff}.step.done .t span,.step.done .s{color:#dfe6ff}
+.step.now{border-color:var(--red);border-top-color:var(--red);box-shadow:0 0 0 3px var(--red2)}
+.step.now .s{color:var(--red);font-weight:600}
+.go{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--blue2);border-radius:12px;padding:16px 18px}
+.go p{margin:0;font-size:15px}
+.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:600;padding:11px 18px;min-height:46px}
+.btn.alt{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.red{background:var(--red)}
+.note{font-size:13px;color:var(--mut);margin:14px 0 0}
+</style>
+<main id="main" aria-live="polite"></main>
+</div>
+
+<style>
+.bar2{display:flex;align-items:center;gap:10px;padding:18px 0 6px}
+.back{border:0;background:none;color:var(--blue);font-weight:600;padding:8px 0;min-height:44px}
+.lt{margin:4px 0 4px;font-size:clamp(26px,6vw,34px);line-height:1.15}
+.lt span{display:block;font:400 15px Lexend,sans-serif;color:var(--mut)}
+.like{border-left:4px solid var(--ochre);background:light-dark(#fbf6e6,#262114);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0 18px;font-size:16px}
+.like b{color:var(--ochre)}
+.spk{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--blue);color:var(--blue);background:var(--page);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pen{font:700 22px Kalam,cursive;color:var(--red);transform:rotate(-3deg);display:inline-block}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:16px}
+.fb.ok{background:var(--blue2)}.fb.no{background:var(--red2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scroll-snap-type:x mandatory}
+.chip{flex:none;border:1.5px solid var(--edge);background:var(--page);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;font-size:15px;scroll-snap-align:start}
+.chip.on{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--edge);background:var(--page);border-radius:10px;padding:12px 14px;margin:8px 0;min-height:48px}
+.opt:hover{border-color:var(--blue)}
+.opt.right{border-color:var(--blue);background:var(--blue2)}
+.opt.wrong{border-color:var(--red);background:var(--red2)}
+.opt small{display:block;color:var(--mut);font-size:14px}
+</style>
+
+<style>
+/* phonics */
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:6px 0 16px}
+.lt-b{border:1.5px solid var(--edge);background:var(--page);border-radius:8px;min-height:46px;font:600 20px Lexend,sans-serif;position:relative}
+.lt-b.seen::after{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.lt-b.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.card{border:1.5px solid var(--edge);border-radius:14px;padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 22px;align-items:center}
+.big{font:700 clamp(64px,18vw,96px)/1 Lexend,sans-serif;color:var(--blue);grid-row:span 3;padding-right:6px}
+.snd{font-size:22px;font-weight:700}.snd em{font-style:normal;color:var(--red)}
+.word{font-size:18px}.word b{font-family:Lexend,sans-serif}
+.card .tip{grid-column:1/-1;margin:8px 0 0;color:var(--ink);font-size:16px;border-top:1px dashed var(--rule);padding-top:10px}
+@media(max-width:420px){.card{grid-template-columns:1fr}.big{grid-row:auto}}
+/* blending */
+.blend{border:1.5px solid var(--edge);border-radius:14px;padding:26px 16px 20px;text-align:center}
+.tiles{display:flex;justify-content:center;gap:22px;transition:gap .6s ease;margin-bottom:16px}
+.tiles.join{gap:0}
+.tl{min-width:62px;padding:10px 8px 8px;border:2px solid var(--ink);background:var(--page);font:700 38px/1 Lexend,sans-serif;border-radius:10px;transition:background .2s,color .2s,border-radius .6s}
+.tl small{display:block;font:600 14px "Hind Madurai",sans-serif;color:var(--mut);margin-top:6px}
+.tl.hot{background:var(--red);border-color:var(--red);color:#fff}.tl.hot small{color:#fff}
+.tiles.join .tl{border-radius:0;border-left-width:1px;border-right-width:1px}
+.tiles.join .tl:first-child{border-radius:10px 0 0 10px;border-left-width:2px}.tiles.join .tl:last-child{border-radius:0 10px 10px 0;border-right-width:2px}
+.mean{min-height:34px;font-size:20px;font-weight:700}
+.count{color:var(--mut);font-size:14px}
+/* vocab */
+.vcard{border:1.5px solid var(--edge);border-radius:14px;padding:20px}
+.vw{font:700 clamp(36px,10vw,52px)/1.1 Lexend,sans-serif;margin:0 0 10px;color:var(--blue)}
+.ex{margin-top:12px;border-top:1px dashed var(--rule);padding-top:10px}
+.ex .en{font-weight:600}
+</style>
+
+<style>
+/* grammar */
+.gcard{border:1.5px solid var(--edge);border-radius:14px;padding:18px;margin:0 0 16px}
+.gcard h3{margin:0 0 4px;font-size:20px;line-height:1.3}
+.gcard h3 span{font:400 14px Lexend,sans-serif;color:var(--mut);margin-left:6px}
+.train{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.train .lab{width:64px;font-size:13px;color:var(--mut)}
+.c{padding:8px 12px;border-radius:6px;font-weight:600;border:2px solid var(--ink);position:relative}
+.c.who{background:var(--blue);border-color:var(--blue);color:#fff}
+.c.do{background:var(--red);border-color:var(--red);color:#fff}
+.c.what{background:var(--page)}
+.key{font-size:14px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table.t{border-collapse:collapse;width:100%;margin:10px 0;font-size:16px}
+.t td{border-bottom:1px solid var(--rule);padding:7px 6px}
+.t td:last-child{font-family:Lexend,sans-serif;font-weight:600;color:var(--blue)}
+.q{margin:14px 0 4px;font-weight:600}
+/* sentence */
+.prompt{font-size:clamp(22px,5.5vw,28px);font-weight:700;line-height:1.3;margin:6px 0 2px}
+.lines{min-height:112px;margin:14px 0;padding:10px 4px 4px;background:repeating-linear-gradient(transparent 0 49px,var(--rule) 49px 51px);border-left:2px solid var(--red);padding-left:12px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.lines .w,.pool .w{font:600 19px Lexend,sans-serif;border:1.5px solid var(--ink);background:var(--page);border-radius:8px;padding:6px 14px;min-height:44px}
+.lines .w{border-color:var(--blue);color:var(--blue)}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pool .w[disabled]{opacity:.25;cursor:default}
+.ph{color:var(--mut);font-size:15px;align-self:center}
+/* speaking */
+.chat{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.b{max-width:84%;padding:10px 14px;border-radius:14px;font-size:16px}
+.b .en{font-weight:600;font-size:17px;display:block}
+.b small{display:block;opacity:.8;font-size:14px}
+.them{align-self:flex-start;background:var(--blue2);border-bottom-left-radius:4px}
+.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.b button{border:0;background:none;color:inherit;padding:4px 0 0;font-size:13px;text-decoration:underline;min-height:28px}
+</style>
+
+<script>
+{
+const SPK='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const STEPS=[
+ {id:'ph',ta:'ஒலிகள்',en:'Phonics · letter sounds',n:24},
+ {id:'bl',ta:'சேர்த்துப் படி',en:'Blending sounds',n:10},
+ {id:'vo',ta:'சொற்கள்',en:'Vocabulary',n:15},
+ {id:'gr',ta:'இலக்கணம்',en:'Grammar',n:4},
+ {id:'se',ta:'வாக்கியம் அமை',en:'Sentence building',n:6},
+ {id:'sp',ta:'பேசிப் பழகு',en:'Speaking practice',n:3}];
+const PH=[['a','அ','apple','ஆப்பிள்','ஆப்பிள் என்பதன் முதல் ஒலி. எழுத்தின் பெயர் "ஏ", ஆனால் ஒலி சிறிய "அ".'],['b','ப்','ball','பந்து','"ப" போலவே உதட்டை மூடுங்கள், ஆனால் காற்றை ஊத வேண்டாம். தொண்டையில் அதிர்வு வரும்.'],['c','க்','cat','பூனை','பெரும்பாலும் "க்" ஒலி. city போன்ற சில சொற்களில் மட்டும் "ஸ்".'],['d','ட்','dog','நாய்','நாக்கை மேல் பல்லுக்குப் பின்னால் லேசாகத் தொடுங்கள். தமிழ் "ட" போல நாக்கை மடக்க வேண்டாம்.'],['e','எ','egg','முட்டை',''],['f','ஃப்','fish','மீன்','மேல் பற்களால் கீழ் உதட்டை லேசாகத் தொட்டு ஊதுங்கள். "ப" அல்ல.'],['g','க்','goat','ஆடு','"கங்கை" என்பதில் இரண்டாவது "க" போல, மென்மையான அதிர்வுடன்.'],['h','ஹ்','hat','தொப்பி',''],['i','இ','ink','மை',''],['j','ஜ்','jam','ஜாம்',''],['k','க்','kite','பட்டம்',''],['l','ல்','leg','கால்',''],['m','ம்','milk','பால்',''],['n','ன்','nose','மூக்கு',''],['o','ஆ','orange','ஆரஞ்சு','வாயை வட்டமாகத் திறந்து சிறிய "ஆ".'],['p','ப்','pen','பேனா','உதட்டை மூடி காற்றை வெளியே தள்ளுங்கள். வாய் முன் கை வைத்தால் காற்று படும்.'],['r','ர்','rat','எலி',''],['s','ஸ்','sun','சூரியன்','பாம்பின் சீறல் போல "ஸ்ஸ்ஸ்".'],['t','ட்','ten','பத்து','"d" போலவே நாக்கு மேல் பல்லுக்குப் பின்னால், ஆனால் காற்றுடன்.'],['u','அ','umbrella','குடை','பல சொற்களில் "அ" ஒலி: up, bus, sun.'],['v','வ்','van','வேன்','"f" போலவே பல்லும் உதடும், ஆனால் குரலுடன் தேனீ போல அதிர்வு.'],['w','வ','water','தண்ணீர்','உதடுகளைக் குவித்து "உ" சொல்லத் தொடங்குவது போல. பற்கள் உதட்டைத் தொடாது.'],['y','ய்','yes','ஆம்',''],['z','ஸ','zero','பூஜ்ஜியம்','"ஸ்" போல, ஆனால் தேனீ ரீங்காரம் போல அதிர்வுடன்.']];
+const SND={a:'ah',b:'buh',c:'kuh',d:'duh',e:'eh',f:'fff',g:'guh',h:'huh',i:'ih',k:'kuh',l:'lll',m:'mmm',n:'nnn',o:'aw',p:'puh',r:'rrr',s:'sss',t:'tuh',u:'uh',sh:'shh',ch:'chuh'};
+const TS={a:'அ',b:'ப்',c:'க்',d:'ட்',e:'எ',f:'ஃப்',g:'க்',h:'ஹ்',i:'இ',k:'க்',l:'ல்',m:'ம்',n:'ன்',o:'ஆ',p:'ப்',r:'ர்',s:'ஸ்',t:'ட்',u:'அ',sh:'ஷ்',ch:'ச்'};
+const BL=[[['c','a','t'],'cat','பூனை'],[['s','u','n'],'sun','சூரியன்'],[['p','e','n'],'pen','பேனா'],[['b','u','s'],'bus','பேருந்து'],[['m','a','p'],'map','வரைபடம்'],[['r','e','d'],'red','சிவப்பு'],[['f','i','sh'],'fish','மீன்'],[['sh','i','p'],'ship','கப்பல்'],[['ch','i','n'],'chin','முகவாய்'],[['s','t','o','p'],'stop','நில்']];
+const VO=[{ta:'வீடு',en:'Home',w:[['door','கதவு','டோர்','Please close the door.','தயவுசெய்து கதவை மூடுங்கள்.'],['window','ஜன்னல்','விண்டோ','Open the window.','ஜன்னலைத் திறங்கள்.'],['chair','நாற்காலி','சேர்','Sit on the chair.','நாற்காலியில் உட்காருங்கள்.'],['water','தண்ணீர்','வாட்டர்','Give me some water.','எனக்குக் கொஞ்சம் தண்ணீர் கொடுங்கள்.'],['kitchen','சமையலறை','கிச்சன்','Amma is in the kitchen.','அம்மா சமையலறையில் இருக்கிறார்.']]},
+ {ta:'கடை',en:'Shop',w:[['price','விலை','ப்ரைஸ்','What is the price?','விலை என்ன?'],['milk','பால்','மில்க்','One packet of milk, please.','ஒரு பாக்கெட் பால் கொடுங்கள்.'],['vegetables','காய்கறிகள்','வெஜிடபிள்ஸ்','These vegetables are fresh.','இந்தக் காய்கறிகள் புதியவை.'],['change','சில்லறை','சேஞ்ச்','Do you have change?','உங்களிடம் சில்லறை இருக்கிறதா?'],['bag','பை','பேக்','I have a bag.','என்னிடம் ஒரு பை இருக்கிறது.']]},
+ {ta:'பயணம்',en:'Travel',w:[['bus stop','பேருந்து நிறுத்தம்','பஸ் ஸ்டாப்','Where is the bus stop?','பேருந்து நிறுத்தம் எங்கே?'],['ticket','பயணச்சீட்டு','டிக்கெட்','One ticket to Tambaram.','தாம்பரத்துக்கு ஒரு டிக்கெட்.'],['left','இடது','லெஃப்ட்','Turn left here.','இங்கே இடது பக்கம் திரும்புங்கள்.'],['right','வலது','ரைட்','The shop is on the right.','கடை வலது பக்கம் இருக்கிறது.'],['hospital','மருத்துவமனை','ஹாஸ்பிடல்','The hospital is near.','மருத்துவமனை அருகில் இருக்கிறது.']]}];
+const GR=[
+ {ta:'சொல் வரிசை',en:'Word order',like:'தமிழ் வாக்கியம் ஒரு ரயில் போல: <b>செயல் (வினைச்சொல்) கடைசிப் பெட்டி</b>. ஆங்கில ரயிலில் செயல் <b>இரண்டாவது பெட்டி</b>, யார் என்பதற்கு உடனே பின்னால்.',train:1,q:'எது சரி?',o:['I rice eat.','I eat rice.','Rice I eat.'],a:1},
+ {ta:'am / is / are',en:'To be',like:'தமிழில் "இருக்கிறேன், இருக்கிறாள், இருக்கிறார்கள்" என்று யார் என்பதைப் பொறுத்து சொல்லின் முடிவு மாறும். ஆங்கிலத்தில் அந்த வேலையை <b>am, is, are</b> செய்கின்றன.',tbl:[['நான்','I am'],['நீ / நீங்கள்','You are'],['அவன் / அவள் / அது','He / She / It is'],['நாங்கள் / அவர்கள்','We / They are']],q:'She ___ a doctor.',o:['am','is','are'],a:1},
+ {ta:'a / an',en:'Articles',like:'"ஒரு" என்பதற்கு <b>a</b> அல்லது <b>an</b>. apple, egg, ink போல உயிர் ஒலியில் தொடங்கும் சொல்லுக்கு முன் <b>an</b>. இரண்டு உயிர் ஒலிகள் மோதாமல் "n" ஒரு பாலம் போல இணைக்கிறது.',tbl:[['ஒரு பந்து','a ball'],['ஒரு ஆப்பிள்','an apple'],['ஒரு பேனா','a pen'],['ஒரு முட்டை','an egg']],q:'I have ___ egg.',o:['a','an'],a:1},
+ {ta:'காலம்',en:'Past, present, future',like:'தமிழில் சொல்லின் <b>வால்</b> மாறுகிறது: விளையாடினேன், விளையாடுகிறேன், விளையாடுவேன். ஆங்கிலத்திலும் வால் மாறும் (<b>-ed</b>), அல்லது முன்னால் <b>will</b> வரும்.',tbl:[['நேற்று விளையாடினேன்','I played'],['தினமும் விளையாடுகிறேன்','I play'],['நாளை விளையாடுவேன்','I will play']],q:'Yesterday I ___ cricket.',o:['play','played','will play'],a:1}];
+const SE=[['நான் சோறு சாப்பிடுகிறேன்.','I eat rice','eats'],['என் பெயர் காவ்யா.','My name is Kavya','am'],['அவள் ஒரு ஆசிரியர்.','She is a teacher','an'],['நாங்கள் பள்ளிக்குப் போகிறோம்.','We go to school','goes'],['நேற்று நான் கிரிக்கெட் விளையாடினேன்.','I played cricket yesterday','will'],['தயவுசெய்து கதவை மூடுங்கள்.','Please close the door','doors']];
+const SP=[{ta:'கடையில்',en:'At the shop',t:[['Good morning! What do you need?','காலை வணக்கம்! உங்களுக்கு என்ன வேண்டும்?',[['I want one litre of milk, please.','ஒரு லிட்டர் பால் வேண்டும்.',1],['Milk me give.','தமிழ் வரிசை. "I want" என்று தொடங்குங்கள்.',0]]],['Here you are. Anything else?','இதோ. வேறு ஏதாவது?',[['No. How much is it?','இல்லை. இது எவ்வளவு?',1],['What is price name?','பொருள் தெளிவாக இல்லை.',0]]],['Forty rupees.','நாற்பது ரூபாய்.',[['Forty rupees is me.','இது தவறு.',0],['Here you are. Thank you!','இதோ. நன்றி!',1]]]]},
+ {ta:'அறிமுகம்',en:'Meeting someone',t:[['Hello! What is your name?','வணக்கம்! உங்கள் பெயர் என்ன?',[['I name Selvi.','"is" விடுபட்டுள்ளது.',0],['My name is Selvi.','என் பெயர் செல்வி.',1]]],['Nice to meet you. Where are you from?','உங்களைச் சந்தித்ததில் மகிழ்ச்சி. நீங்கள் எந்த ஊர்?',[['I am from Madurai.','நான் மதுரையைச் சேர்ந்தவள்.',1],['I Madurai from coming.','தமிழ் வரிசை.',0]]],['What do you do?','நீங்கள் என்ன வேலை செய்கிறீர்கள்?',[['I am a tailor.','நான் ஒரு தையல்காரர்.',1],['I am tailor work do.','இது தவறு.',0]]]]},
+ {ta:'மருத்துவமனையில்',en:'At the hospital',t:[['What is the problem?','என்ன பிரச்சனை?',[['Fever is me.','தமிழ் வரிசை.',0],['I have a fever.','எனக்குக் காய்ச்சல்.',1]]],['Since when?','எப்போதிலிருந்து?',[['Since yesterday.','நேற்றிலிருந்து.',1],['Yesterday from.','தமிழ் வரிசை.',0]]],['Take this tablet after food.','சாப்பிட்ட பிறகு இந்த மாத்திரையை எடுங்கள்.',[['Okay, thank you, doctor.','சரி, நன்றி டாக்டர்.',1],['Okay, I take before.','பொருள் மாறுகிறது.',0]]]]}];
+
+const S={v:'home',p:{},ph:0,bl:0,join:false,vt:0,vi:0,vp:null,vo:[],gr:{},se:0,sel:[],pool:[],sc:null,sp:0,turn:0,log:[],wrong:null};
+try{S.p=JSON.parse(localStorage.getItem('padi-v1')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('padi-v1',JSON.stringify(S.p))}catch(e){}};
+const mark=(id,i)=>{const a=S.p[id]||(S.p[id]=[]);if(!a.includes(i)){a.push(i);save()}};
+const got=id=>(S.p[id]||[]).length;
+const voices=()=>{try{return speechSynthesis.getVoices()}catch(e){return[]}};
+const say=(t,r=.85)=>{try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=r;const vs=voices();const v=vs.find(x=>/en[-_]IN/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;s.speak(u)}catch(e){}};
+const sb=(t,label='கேள்',r)=>`<button class="spk" data-a="say" data-t="${t}"${r?` data-r="${r}"`:''}>${SPK}${label}</button>`;
+const shuf=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const M=document.getElementById('main');
+
+function home(){
+ const cur=STEPS.findIndex(s=>got(s.id)<s.n);
+ const rows=STEPS.map((s,i)=>{const g=got(s.id),d=g>=s.n,now=i===cur;
+  return `<button class="step ${d?'done':now?'now':''}" data-a="go" data-v="${s.id}" style="margin-left:calc(${5-i} * min(7%,40px))"><span class="n">${i+1}</span><span class="t">${s.ta}<span>${s.en}</span></span><span class="s">${d?'முடிந்தது ✓':now?'இங்கே தொடங்கு':g+' / '+s.n}</span></button>`}).reverse().join('');
+ const nx=STEPS[cur<0?0:cur];
+ return `<section class="hello"><h1>வணக்கம்! இன்று ஒரு படி மேலே போவோம்.</h1><p class="lede">ஆறு படிகள். ஒவ்வொரு படியிலும் கேளுங்கள், சொல்லுங்கள், பழகுங்கள். எல்லா விளக்கமும் தமிழில்.</p></section>
+ <div class="stairs">${rows}</div>
+ <div class="go"><p>${cur<0?'எல்லாப் படிகளும் முடிந்தன. மீண்டும் பழகலாம்.':'அடுத்த பாடம்: <b>'+nx.ta+'</b> · '+nx.en}</p><button class="btn" data-a="go" data-v="${nx.id}">தொடரு</button></div>
+ <p class="note">முன்மாதிரி (prototype): பாடங்கள் மாதிரி உள்ளடக்கம். ஒலி உங்கள் போனின் ஆங்கிலக் குரலில் வரும்.</p>`}
+
+function head(i){const s=STEPS[i];return `<div class="bar2"><button class="back" data-a="go" data-v="home">← படிகள்</button><span class="count" style="margin-left:auto">படி ${i+1} / 6 · ${got(s.id)} / ${s.n}</span></div><h2 class="lt">${s.ta}<span>${s.en}</span></h2>`}
+
+function ph(){const [l,s,w,m,tip]=PH[S.ph];const seen=S.p.ph||[];
+ return head(0)+`<div class="like">தமிழில் "க" என்றால் எப்போதும் "க" ஒலிதான். ஆங்கிலத்தில் எழுத்தின் <b>பெயர்</b> வேறு, <b>ஒலி</b> வேறு. "B" என்பதன் பெயர் "பீ", ஆனால் படிக்கும்போது வருவது "ப்" ஒலி. படிக்க ஒலிதான் தேவை.</div>
+ <div class="letters">${PH.map((p,i)=>`<button class="lt-b ${i===S.ph?'on':''} ${seen.includes(i)?'seen':''}" data-a="ph" data-i="${i}" aria-label="${p[0]}">${p[0]}</button>`).join('')}</div>
+ <div class="card"><div class="big">${l.toUpperCase()}${l}</div><div class="snd">ஒலி: <em>${s}</em></div><div class="word"><b>${w}</b> · ${m}</div><div class="row">${sb(w,'சொல்லைக் கேள்')}${sb(w,'மெதுவாக',.5)}</div><p class="tip">${tip||'தமிழ் "'+s+'" போலவே ஒலிக்கும். சொல்லைக் கேட்டு மூன்று முறை சத்தமாகச் சொல்லுங்கள்.'}</p></div>
+ <div class="row" style="margin-top:16px;justify-content:space-between"><button class="btn alt" data-a="phn" data-d="-1">← முந்தைய</button><button class="btn" data-a="phn" data-d="1">அடுத்த எழுத்து →</button></div>`}
+
+function bl(){const [parts,w,m]=BL[S.bl];
+ return head(1)+`<div class="like">தமிழில் <b>க் + அ = க</b>. ஆங்கிலத்திலும் அதே வேலை: ஒலிகளைத் தனியாகச் சொல்லி, பிறகு வேகமாக ஒன்றாக இழுத்தால் சொல் வரும். <b>c + a + t = cat</b>.</div>
+ <div class="blend"><div class="tiles ${S.join?'join':''}" id="tiles">${parts.map(p=>`<div class="tl">${p}<small>${TS[p]}</small></div>`).join('')}</div>
+ <div class="mean">${S.join?`<span class="en">${w}</span> = ${m}`:'&nbsp;'}</div>
+ <div class="row" style="justify-content:center;margin-top:10px"><button class="btn alt" data-a="blp">1. ஒவ்வொன்றாகக் கேள்</button><button class="btn" data-a="blj">2. சேர்த்துப் படி</button></div></div>
+ <div class="row" style="margin-top:16px;justify-content:space-between"><button class="btn alt" data-a="bln" data-d="-1">← முந்தைய</button><span class="count">${S.bl+1} / ${BL.length}</span><button class="btn" data-a="bln" data-d="1">அடுத்த சொல் →</button></div>`}
+
+function vo(){const th=VO[S.vt],w=th.w[S.vi];
+ if(!S.vo.length){const others=th.w.filter(x=>x!==w).map(x=>x[1]);S.vo=shuf([w[1],...shuf(others).slice(0,2)])}
+ const picked=S.vp!==null;
+ return head(2)+`<div class="chips">${VO.map((t,i)=>`<button class="chip ${i===S.vt?'on':''}" data-a="vt" data-i="${i}">${t.ta} · ${t.en}</button>`).join('')}</div>
+ <div class="vcard"><p class="vw">${w[0]}</p>${sb(w[0],'கேள்')}<p class="q">இதன் பொருள் என்ன?</p>
+ ${S.vo.map((o,i)=>`<button class="opt ${picked&&o===w[1]?'right':''} ${picked&&S.vp===i&&o!==w[1]?'wrong':''}" data-a="vp" data-i="${i}" ${picked?'disabled':''}>${o}</button>`).join('')}
+ ${picked?`<div class="fb ${S.vo[S.vp]===w[1]?'ok':'no'}">${S.vo[S.vp]===w[1]?'<span class="pen">Very good ✓</span>':'<span class="pen">Try again next time</span> சரியான பொருள்: <b>'+w[1]+'</b>'}
+ <div class="ex">உச்சரிப்பு: <b>${w[2]}</b><br><span class="en">${w[3]}</span> ${sb(w[3],'வாக்கியம்')}<br>${w[4]}</div></div>
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-a="vn">அடுத்த சொல் →</button></div>`:''}</div>
+ <p class="count" style="margin-top:12px">${S.vi+1} / ${th.w.length} · ${th.ta}</p>`}
+
+function gr(){return head(3)+GR.map((g,k)=>{const p=S.gr[k];
+ const vis=g.train?`<div class="train"><span class="lab">தமிழ்</span><b class="c who">நான்</b><b class="c what">சோறு</b><b class="c do">சாப்பிடுகிறேன்</b></div><div class="train"><span class="lab">English</span><b class="c who en">I</b><b class="c do en">eat</b><b class="c what en">rice</b></div><p class="key"><span><i style="background:var(--blue)"></i>யார்</span><span><i style="background:var(--red)"></i>செயல்</span><span><i style="border:2px solid var(--ink)"></i>எதை</span></p>`
+  :`<table class="t">${g.tbl.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+ return `<div class="gcard"><h3>${k+1}. ${g.ta}<span>${g.en}</span></h3><div class="like" style="margin:10px 0">${g.like}</div>${vis}
+ <p class="q">பயிற்சி: <span class="en">${g.q}</span></p><div class="row">${g.o.map((o,i)=>`<button class="chip en ${p!==undefined&&i===g.a?'on':''}" style="${p===i&&i!==g.a?'border-color:var(--red);color:var(--red)':''}" data-a="gp" data-k="${k}" data-i="${i}">${o}</button>`).join('')}</div>
+ ${p!==undefined?`<div class="fb ${p===g.a?'ok':'no'}">${p===g.a?'<span class="pen">Correct ✓</span>':'சரியான விடை: <b class="en">'+g.o[g.a]+'</b>. மேலே உள்ள விளக்கத்தை மீண்டும் பாருங்கள்.'}</div>`:''}</div>`}).join('')}
+
+function se(){const [ta,ans,x]=SE[S.se];
+ if(!S.pool.length)S.pool=shuf([...ans.split(' '),x]);
+ const res=S.sc;
+ return head(4)+`<div class="like">தமிழ் வாக்கியத்தைப் படியுங்கள். பிறகு ஆங்கிலச் சொற்களைச் சரியான வரிசையில் தொடுங்கள். நினைவில்: <b>யார் → செயல் → எதை</b>. ஒரு சொல் கூடுதலாக உள்ளது.</div>
+ <p class="count">தமிழில்</p><p class="prompt">${ta}</p>
+ <div class="lines">${S.sel.length?S.sel.map(i=>`<span class="w">${S.pool[i]}</span>`).join(''):'<span class="ph">கீழே உள்ள சொற்களைத் தொடுங்கள்</span>'}</div>
+ <div class="pool">${S.pool.map((w,i)=>`<button class="w" data-a="st" data-i="${i}" ${S.sel.includes(i)||res?'disabled':''}>${w}</button>`).join('')}</div>
+ ${res?`<div class="fb ${res==='ok'?'ok':'no'}">${res==='ok'?'<span class="pen">Excellent ✓</span> '+sb(ans,'கேள்'):'<span class="pen">Almost!</span> சரியான வாக்கியம்: <b class="en">'+ans+'</b> '+sb(ans,'கேள்')}</div>
+ <div class="row" style="margin-top:14px;justify-content:space-between">${res==='ok'?'<span></span>':'<button class="btn alt" data-a="sr">மீண்டும் முயல்</button>'}<button class="btn" data-a="sn">அடுத்த வாக்கியம் →</button></div>`
+ :`<div class="row"><button class="btn alt" data-a="su">↶ ஒன்று நீக்கு</button><button class="btn alt" data-a="sr">அழி</button><button class="btn" data-a="sc" style="margin-left:auto" ${S.sel.length?'':'disabled'}>சரிபார்</button></div>`}
+ <p class="count" style="margin-top:12px">${S.se+1} / ${SE.length}</p>`}
+
+function sp(){const sc=SP[S.sp],t=sc.t[S.turn],end=S.turn>=sc.t.length;
+ const log=S.log.map(([who,en,ta])=>`<div class="b ${who}"><span class="en">${en}</span><small>${ta}</small><button data-a="say" data-t="${en}">${who==='me'?'நான் சொல்வது':'அவர் சொல்வது'} · கேள்</button></div>`).join('');
+ return head(5)+`<div class="like">ஒவ்வொரு உரையாடலும் ஒரு சின்ன நாடகம் போல. அவர் சொல்வதைக் கேளுங்கள், சரியான பதிலைத் தேர்ந்தெடுங்கள், பிறகு அதை <b>சத்தமாக</b> நீங்களே சொல்லுங்கள்.</div>
+ <div class="chips">${SP.map((s,i)=>`<button class="chip ${i===S.sp?'on':''}" data-a="ss" data-i="${i}">${s.ta} · ${s.en}</button>`).join('')}</div>
+ <div class="chat">${log}</div>
+ ${end?`<div class="fb ok"><span class="pen">Well done ✓</span> உரையாடல் முடிந்தது. மேலே உள்ள உங்கள் வரிகளை மூன்று முறை சத்தமாகச் சொல்லுங்கள்.</div><div class="row" style="margin-top:12px"><button class="btn alt" data-a="ss" data-i="${S.sp}">மீண்டும்</button>${S.sp<SP.length-1?`<button class="btn" data-a="ss" data-i="${S.sp+1}">அடுத்த உரையாடல் →</button>`:''}</div>`
+ :`<p class="q">உங்கள் பதில்:</p>${t[2].map((o,i)=>`<button class="opt ${S.wrong===i?'wrong':''}" data-a="sp" data-i="${i}"><span class="en">${o[0]}</span>${S.wrong===i?'<small>'+o[1]+'</small>':''}</button>`).join('')}`}`}
+
+const V={home,ph,bl,vo,gr,se,sp};
+function render(){M.innerHTML=V[S.v]();const all=STEPS.reduce((a,s)=>a+s.n,0),g=STEPS.reduce((a,s)=>a+Math.min(got(s.id),s.n),0),p=Math.round(g/all*100);document.getElementById('pct').textContent=p+'%';document.getElementById('bar').style.width=p+'%'}
+function startChat(i){S.sp=i;S.turn=0;S.wrong=null;const t=SP[i].t[0];S.log=[['them',t[0],t[1]]];say(t[0])}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
+ if(a==='go'){S.v=b.dataset.v;if(S.v==='sp'&&!S.log.length)startChat(S.sp);render();scrollTo(0,0);return}
+ if(a==='say'){say(b.dataset.t,+(b.dataset.r||.85));if(S.v==='ph'){mark('ph',S.ph);render()}return}
+ if(a==='ph'){S.ph=i;say(PH[i][2]);mark('ph',i)}
+ if(a==='phn'){S.ph=(S.ph+ +b.dataset.d+PH.length)%PH.length;say(PH[S.ph][2]);mark('ph',S.ph)}
+ if(a==='blp'){S.join=false;render();const ts=[...document.querySelectorAll('.tl')];const parts=BL[S.bl][0];parts.forEach((p,k)=>setTimeout(()=>{ts.forEach(t=>t.classList.remove('hot'));ts[k].classList.add('hot');say(SND[p]||p,.7)},k*900));setTimeout(()=>ts.forEach(t=>t.classList.remove('hot')),parts.length*900);return}
+ if(a==='blj'){S.join=true;mark('bl',S.bl);render();setTimeout(()=>say(BL[S.bl][1],.75),350);return}
+ if(a==='bln'){S.bl=(S.bl+ +b.dataset.d+BL.length)%BL.length;S.join=false}
+ if(a==='vt'){S.vt=i;S.vi=0;S.vp=null;S.vo=[];say(VO[i].w[0][0])}
+ if(a==='vp'){S.vp=i;mark('vo',S.vt*5+S.vi);if(S.vo[i]===VO[S.vt].w[S.vi][1])say('Very good')}
+ if(a==='vn'){S.vi++;if(S.vi>=VO[S.vt].w.length){S.vi=0;S.vt=(S.vt+1)%VO.length}S.vp=null;S.vo=[];say(VO[S.vt].w[S.vi][0])}
+ if(a==='gp'){const k=+b.dataset.k;S.gr[k]=i;mark('gr',k);say(GR[k].q.replace('___',GR[k].o[GR[k].a]))}
+ if(a==='st'){S.sel.push(i)}
+ if(a==='su'){S.sel.pop()}
+ if(a==='sr'){S.sel=[];S.sc=null}
+ if(a==='sc'){const got_=S.sel.map(k=>S.pool[k]).join(' ');S.sc=got_===SE[S.se][1]?'ok':'no';if(S.sc==='ok'){mark('se',S.se);say(SE[S.se][1])}}
+ if(a==='sn'){S.se=(S.se+1)%SE.length;S.sel=[];S.pool=[];S.sc=null}
+ if(a==='ss'){startChat(i)}
+ if(a==='sp'){const sc=SP[S.sp],o=sc.t[S.turn][2][i];if(!o[2]){S.wrong=i;render();return}
+  S.wrong=null;S.log.push(['me',o[0],o[1]]);S.turn++;
+  if(S.turn<sc.t.length){const n=sc.t[S.turn];S.log.push(['them',n[0],n[1]]);say(o[0]);setTimeout(()=>say(n[0]),2200)}else{say(o[0]);mark('sp',S.sp)}}
+ render()});
+try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+render();
+}
+</script>
+</body>
+</html>
